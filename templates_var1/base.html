@@ -2,19 +2,30 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8" />
-    <title>{% block title %}TeamFinder{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/base.css' %}">
-    <link rel="stylesheet" href="{% static 'css/header.css' %}">
-    {% block extra_css %}{% endblock %}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}TeamFinder{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/header.css' %}">
+  <link rel="stylesheet" href="{% static 'css/project_list.css' %}">
 </head>
-<body data-page="{% block page_id %}default{% endblock %}">
-{% include 'includes/header.html' %}
-{% block content %}{% endblock %}
-<script src="{% static 'js/utils.js' %}"></script>
-<script src="{% static 'js/share.js' %}"></script>
-<script src="{% static 'js/header.js' %}"></script>
-<script src="{% static 'js/skills.js' %}"></script>
-<script src="{% static 'js/projects.js' %}"></script>
+<body>
+  <header class="header">
+    <div class="header__inner">
+      <a href="{% url 'projects:index' %}" class="header__logo">TeamFinder</a>
+      <nav class="header__nav">
+        <a href="{% url 'projects:index' %}">Главная</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'projects:create' %}" class="btn-create">+ Создать проект</a>
+        {% else %}
+          <a href="/admin/login/">Войти</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
 </body>
 </html>
