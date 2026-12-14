@@ -1,66 +1,175 @@
+from http import HTTPStatus
+
 from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
-from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from .forms import ProjectForm
-from .models import Project
+from .mixins import OwnerRequiredMixin
+from .models import Project, ProjectStatus
+
+PAGINATE_BY = 12
+ERROR_STATUS = "error"
+OK_STATUS = "ok"
+METHOD_NOT_ALLOWED_MESSAGE = "Метод не поддерживается"
+ACCESS_DENIED_MESSAGE = "Нет доступа"
+PROJECT_ALREADY_CLOSED_MESSAGE = "Проект уже закрыт"
 
 
-def index(request):
-    projects_queryset = (
-        Project.objects.select_related("author")
-        .prefetch_related("participants", "favorites")
-        .order_by("-created_at")
-    )
+class ProjectListView(ListView):
+    model = Project
+    template_name = "projects/project_list.html"
+    context_object_name = "projects"
+    paginate_by = PAGINATE_BY
 
-    paginator = Paginator(projects_queryset, 12)
-    page_number = request.GET.get("page")
-    page_obj = paginator.get_page(page_number)
-
-    favorite_ids = set()
-    if request.user.is_authenticated:
-        favorite_ids = set(
-            request.user.favorite_projects.values_list("id", flat=True)
+    def get_queryset(self):
+        return (
+            Project.objects.select_related("owner")
+            .prefetch_related("participants")
+            .order_by("-created_at")
         )
 
-    context = {
-        "page_obj": page_obj,
-        "favorite_ids": favorite_ids,
-    }
-    return render(request, "projects/project_list.html", context)
+
+class FavoriteProjectListView(LoginRequiredMixin, ListView):
+    model = Project
+    template_name = "projects/favorite_projects.html"
+    context_object_name = "projects"
+    paginate_by = PAGINATE_BY
+
+    def get_queryset(self):
+        return (
+            self.request.user.favorites.select_related("owner")
+            .prefetch_related("participants")
+            .order_by("-created_at")
+        )
 
 
-@require_POST
-def toggle_favorite(request, project_id):
-    if not request.user.is_authenticated:
-        return redirect("admin:login")
+class ProjectDetailView(DetailView):
+    model = Project
+    template_name = "projects/project-details.html"
+    context_object_name = "project"
 
-    project = get_object_or_404(Project, pk=project_id)
-    if request.user in project.favorites.all():
-        project.favorites.remove(request.user)
-    else:
-        project.favorites.add(request.user)
+    def get_queryset(self):
+        return Project.objects.select_related("owner").prefetch_related("participants")
 
-    next_url = (
-        request.POST.get("next")
-        or request.META.get("HTTP_REFERER")
-        or "projects:index"
+
+class ProjectCreateView(LoginRequiredMixin, CreateView):
+    model = Project
+    form_class = ProjectForm
+    template_name = "projects/create-project.html"
+
+    def form_valid(self, form):
+        form.instance.owner = self.request.user
+        response = super().form_valid(form)
+        self.object.participants.add(self.request.user)
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["is_edit"] = False
+        return context
+
+
+class ProjectUpdateView(LoginRequiredMixin, OwnerRequiredMixin, UpdateView):
+    model = Project
+    form_class = ProjectForm
+    template_name = "projects/create-project.html"
+    context_object_name = "project"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["is_edit"] = True
+        return context
+
+
+@login_required
+def complete_project(request, pk):
+    if request.method != "POST":
+        return JsonResponse(
+            {"status": ERROR_STATUS, "message": METHOD_NOT_ALLOWED_MESSAGE},
+            status=HTTPStatus.METHOD_NOT_ALLOWED,
+        )
+
+    project = get_object_or_404(Project, pk=pk)
+
+    if project.owner != request.user:
+        return JsonResponse(
+            {"status": ERROR_STATUS, "message": ACCESS_DENIED_MESSAGE},
+            status=HTTPStatus.FORBIDDEN,
+        )
+
+    if project.status != ProjectStatus.OPEN:
+        return JsonResponse(
+            {"status": ERROR_STATUS, "message": PROJECT_ALREADY_CLOSED_MESSAGE},
+            status=HTTPStatus.BAD_REQUEST,
+        )
+
+    project.status = ProjectStatus.CLOSED
+    project.save(update_fields=["status"])
+
+    return JsonResponse(
+        {"status": OK_STATUS, "project_status": ProjectStatus.CLOSED},
+        status=HTTPStatus.OK,
     )
-    return redirect(next_url)
 
 
-@login_required(login_url="/admin/login/")
-def create_project(request):
-    if request.method == "POST":
-        form = ProjectForm(request.POST)
-        if form.is_valid():
-            project = form.save(commit=False)
-            project.author = request.user
-            project.save()
-            project.participants.add(request.user)
-            return redirect("projects:index")
+@login_required
+def toggle_favorite(request, pk):
+    if request.method != "POST":
+        return JsonResponse(
+            {"status": ERROR_STATUS, "message": METHOD_NOT_ALLOWED_MESSAGE},
+            status=HTTPStatus.METHOD_NOT_ALLOWED,
+        )
+
+    project = get_object_or_404(Project, pk=pk)
+
+    if request.user.favorites.filter(pk=project.pk).exists():
+        request.user.favorites.remove(project)
+        favorited = False
     else:
-        form = ProjectForm()
+        request.user.favorites.add(project)
+        favorited = True
 
-    return render(request, "projects/create-project.html", {"form": form})
+    return JsonResponse(
+        {"status": OK_STATUS, "favorited": favorited},
+        status=HTTPStatus.OK,
+    )
+
+
+
+@login_required
+def toggle_participate(request, pk):
+    if request.method != "POST":
+        return JsonResponse(
+            {"status": ERROR_STATUS, "message": METHOD_NOT_ALLOWED_MESSAGE},
+            status=HTTPStatus.METHOD_NOT_ALLOWED,
+        )
+
+    project = get_object_or_404(Project, pk=pk)
+
+    is_participant = project.participants.filter(
+        pk=request.user.pk
+    ).exists()
+
+    if is_participant:
+        project.participants.remove(request.user)
+        participant = False
+    else:
+        if project.status != ProjectStatus.OPEN:
+            return JsonResponse(
+                {
+                    "status": ERROR_STATUS,
+                    "message": "Нельзя присоединиться к закрытому проекту.",
+                },
+                status=HTTPStatus.BAD_REQUEST,
+            )
+
+        project.participants.add(request.user)
+        participant = True
+
+    return JsonResponse(
+        {"status": OK_STATUS, "participant": participant},
+        status=HTTPStatus.OK,
+    )

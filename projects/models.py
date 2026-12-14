@@ -1,56 +1,54 @@
 from django.conf import settings
 from django.db import models
+from django.urls import reverse
+
+
+class ProjectStatus(models.TextChoices):
+    OPEN = "open", "Открыт"
+    CLOSED = "closed", "Закрыт"
 
 
 class Project(models.Model):
-    class Status(models.TextChoices):
-        OPEN = "open", "Открыт"
-        CLOSED = "closed", "Закрыт"
-
-    author = models.ForeignKey(
+    owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="projects",
-        verbose_name="Автор проекта",
+        related_name="owned_projects",
+        verbose_name="автор",
     )
     name = models.CharField(
+        "название",
         max_length=200,
-        verbose_name="Название проекта",
     )
     description = models.TextField(
-        verbose_name="Описание проекта",
+        "описание",
+        blank=True,
     )
     github_url = models.URLField(
+        "GitHub",
         blank=True,
-        verbose_name="Ссылка на GitHub",
     )
     status = models.CharField(
-        max_length=20,
-        choices=Status.choices,
-        default=Status.OPEN,
-        verbose_name="Статус",
+        "статус",
+        max_length=6,
+        choices=ProjectStatus.choices,
+        default=ProjectStatus.OPEN,
     )
     participants = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
-        related_name="joined_projects",
+        related_name="participated_projects",
         blank=True,
-        verbose_name="Участники",
-    )
-    favorites = models.ManyToManyField(
-        settings.AUTH_USER_MODEL,
-        related_name="favorite_projects",
-        blank=True,
-        verbose_name="В избранном",
+        verbose_name="участники",
     )
     created_at = models.DateTimeField(
+        "дата публикации",
         auto_now_add=True,
-        verbose_name="Дата публикации",
     )
 
     class Meta:
         ordering = ["-created_at"]
-        verbose_name = "Проект"
-        verbose_name_plural = "Проекты"
 
     def __str__(self):
         return self.name
+
+    def get_absolute_url(self):
+        return reverse("projects:detail", kwargs={"pk": self.pk})

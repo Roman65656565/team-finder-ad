@@ -5,6 +5,27 @@ from .models import Project
 
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
-    list_display = ("name", "author", "status", "created_at")
-    list_filter = ("status", "created_at")
-    search_fields = ("name", "description", "author__username")
+    list_display = (
+        "id",
+        "name",
+        "owner",
+        "status",
+        "created_at",
+    )
+    list_filter = (
+        "status",
+        "created_at",
+    )
+    search_fields = (
+        "name",
+        "description",
+        "owner__email",
+        "owner__name",
+        "owner__surname",
+    )
+    ordering = (
+        "-created_at",
+    )
+    filter_horizontal = (
+        "participants",
+    )
