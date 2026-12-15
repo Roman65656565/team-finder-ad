@@ -82,25 +82,13 @@ class UserListView(ListView):
             )
 
         if active_filter == OWNERS_OF_PARTICIPATING_PROJECTS:
-            return (
-                queryset.filter(owned_projects__participants=user)
-                .exclude(pk=user.pk)
-                .distinct()
-            )
+            return queryset.filter(owned_projects__participants=user).exclude(pk=user.pk).distinct()
 
         if active_filter == INTERESTED_IN_MY_PROJECTS:
-            return (
-                queryset.filter(favorites__owner=user)
-                .exclude(pk=user.pk)
-                .distinct()
-            )
+            return queryset.filter(favorites__owner=user).exclude(pk=user.pk).distinct()
 
         if active_filter == PARTICIPANTS_OF_MY_PROJECTS:
-            return (
-                queryset.filter(participated_projects__owner=user)
-                .exclude(pk=user.pk)
-                .distinct()
-            )
+            return queryset.filter(participated_projects__owner=user).exclude(pk=user.pk).distinct()
 
         return queryset
 

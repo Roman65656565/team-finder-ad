@@ -99,9 +99,7 @@ class ProjectTests(TestCase):
     def test_owner_can_complete_project(self):
         self.client.login(email=OWNER_EMAIL, password=TEST_PASSWORD)
 
-        response = self.client.post(
-            reverse("projects:complete", kwargs={"pk": self.project.pk})
-        )
+        response = self.client.post(reverse("projects:complete", kwargs={"pk": self.project.pk}))
 
         self.assertEqual(response.status_code, HTTPStatus.OK)
         self.project.refresh_from_db()

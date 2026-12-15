@@ -138,7 +138,6 @@ def toggle_favorite(request, pk):
     )
 
 
-
 @login_required
 def toggle_participate(request, pk):
     if request.method != "POST":
@@ -149,9 +148,7 @@ def toggle_participate(request, pk):
 
     project = get_object_or_404(Project, pk=pk)
 
-    is_participant = project.participants.filter(
-        pk=request.user.pk
-    ).exists()
+    is_participant = project.participants.filter(pk=request.user.pk).exists()
 
     if is_participant:
         project.participants.remove(request.user)

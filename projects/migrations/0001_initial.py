@@ -7,22 +7,37 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Project',
+            name="Project",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=200, verbose_name='название')),
-                ('description', models.TextField(blank=True, verbose_name='описание')),
-                ('github_url', models.URLField(blank=True, verbose_name='GitHub')),
-                ('status', models.CharField(choices=[('open', 'Открыт'), ('closed', 'Закрыт')], default='open', max_length=6, verbose_name='статус')),
-                ('created_at', models.DateTimeField(auto_now_add=True, verbose_name='дата публикации')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("name", models.CharField(max_length=200, verbose_name="название")),
+                ("description", models.TextField(blank=True, verbose_name="описание")),
+                ("github_url", models.URLField(blank=True, verbose_name="GitHub")),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[("open", "Открыт"), ("closed", "Закрыт")],
+                        default="open",
+                        max_length=6,
+                        verbose_name="статус",
+                    ),
+                ),
+                (
+                    "created_at",
+                    models.DateTimeField(auto_now_add=True, verbose_name="дата публикации"),
+                ),
             ],
             options={
-                'ordering': ['-created_at'],
+                "ordering": ["-created_at"],
             },
         ),
     ]

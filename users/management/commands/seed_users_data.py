@@ -116,9 +116,7 @@ class Command(BaseCommand):
         self.stdout.write("")
         self.stdout.write("Тестовые пользователи:")
         for user_data in DEMO_USERS:
-            self.stdout.write(
-                f"- {user_data['email']} / {user_data['password']}"
-            )
+            self.stdout.write(f"- {user_data['email']} / {user_data['password']}")
 
     def _cleanup_demo_data(self):
         demo_emails = [item["email"] for item in DEMO_USERS]

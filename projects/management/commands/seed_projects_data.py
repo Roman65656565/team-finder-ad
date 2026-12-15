@@ -94,16 +94,13 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         users_by_email = {
             user.email: user
-            for user in User.objects.filter(
-                email__in=self._all_emails_from_config()
-            )
+            for user in User.objects.filter(email__in=self._all_emails_from_config())
         }
 
         missing_emails = self._all_emails_from_config() - set(users_by_email.keys())
         if missing_emails:
             raise CommandError(
-                "Не найдены пользователи для демо-проектов: "
-                + ", ".join(sorted(missing_emails))
+                "Не найдены пользователи для демо-проектов: " + ", ".join(sorted(missing_emails))
             )
 
         if not options["keep"]:
@@ -152,9 +149,7 @@ class Command(BaseCommand):
             for user in favorite_users:
                 user.favorites.add(project)
 
-            self.stdout.write(
-                self.style.SUCCESS(f"Готово: {project.name} ({project.owner.email})")
-            )
+            self.stdout.write(self.style.SUCCESS(f"Готово: {project.name} ({project.owner.email})"))
 
         self.stdout.write(self.style.SUCCESS("Демо-проекты успешно созданы."))
 

@@ -55,13 +55,9 @@ class EmailAuthenticationForm(forms.Form):
                 password=password,
             )
             if self.user_cache is None:
-                raise forms.ValidationError(
-                    self.error_messages["invalid_login"]
-                )
+                raise forms.ValidationError(self.error_messages["invalid_login"])
             if not self.user_cache.is_active:
-                raise forms.ValidationError(
-                    self.error_messages["inactive"]
-                )
+                raise forms.ValidationError(self.error_messages["inactive"])
 
         return cleaned_data
 

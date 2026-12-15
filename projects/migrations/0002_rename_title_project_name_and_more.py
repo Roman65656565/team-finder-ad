@@ -6,28 +6,28 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projects', '0001_initial'),
+        ("projects", "0001_initial"),
     ]
 
     operations = [
         migrations.RenameField(
-            model_name='project',
-            old_name='title',
-            new_name='name',
+            model_name="project",
+            old_name="title",
+            new_name="name",
         ),
         migrations.RemoveField(
-            model_name='project',
-            name='short_description',
+            model_name="project",
+            name="short_description",
         ),
         migrations.AddField(
-            model_name='project',
-            name='description',
-            field=models.TextField(default='', verbose_name='Описание проекта'),
+            model_name="project",
+            name="description",
+            field=models.TextField(default="", verbose_name="Описание проекта"),
             preserve_default=False,
         ),
         migrations.AddField(
-            model_name='project',
-            name='github_url',
-            field=models.URLField(blank=True, verbose_name='Ссылка на GitHub'),
+            model_name="project",
+            name="github_url",
+            field=models.URLField(blank=True, verbose_name="Ссылка на GitHub"),
         ),
     ]

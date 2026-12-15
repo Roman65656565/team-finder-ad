@@ -26,9 +26,7 @@ class CustomUserAdmin(UserAdmin):
         "name",
         "surname",
     )
-    ordering = (
-        "-date_joined",
-    )
+    ordering = ("-date_joined",)
 
     fieldsets = (
         (
@@ -80,9 +78,7 @@ class CustomUserAdmin(UserAdmin):
         (
             None,
             {
-                "classes": (
-                    "wide",
-                ),
+                "classes": ("wide",),
                 "fields": (
                     "email",
                     "name",
