@@ -2,6 +2,9 @@ from django.conf import settings
 from django.db import models
 from django.urls import reverse
 
+MAX_NAME_LENGTH = 200
+MAX_STATUS_LENGTH = 6
+
 
 class ProjectStatus(models.TextChoices):
     OPEN = "open", "Открыт"
@@ -17,7 +20,7 @@ class Project(models.Model):
     )
     name = models.CharField(
         "название",
-        max_length=200,
+        max_length=MAX_NAME_LENGTH,
     )
     description = models.TextField(
         "описание",
@@ -29,7 +32,7 @@ class Project(models.Model):
     )
     status = models.CharField(
         "статус",
-        max_length=6,
+        max_length=MAX_STATUS_LENGTH,
         choices=ProjectStatus.choices,
         default=ProjectStatus.OPEN,
     )

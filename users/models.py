@@ -5,6 +5,10 @@ from django.db import models
 
 from .utils import DEFAULT_AVATAR_FILENAME_TEMPLATE, generate_avatar
 
+MAX_NAME_LENGTH = 124
+MAX_PHONE_LENGTH = 12
+MAX_ABOUT_LENGTH = 256
+
 
 class UserManager(BaseUserManager):
     use_in_migrations = True
@@ -42,11 +46,11 @@ class User(AbstractUser):
 
     name = models.CharField(
         "имя",
-        max_length=124,
+        max_length=MAX_NAME_LENGTH,
     )
     surname = models.CharField(
         "фамилия",
-        max_length=124,
+        max_length=MAX_NAME_LENGTH,
     )
     avatar = models.ImageField(
         "аватар",
@@ -55,7 +59,7 @@ class User(AbstractUser):
     )
     phone = models.CharField(
         "телефон",
-        max_length=12,
+        max_length=MAX_PHONE_LENGTH,
         blank=True,
     )
     github_url = models.URLField(
@@ -65,7 +69,7 @@ class User(AbstractUser):
     about = models.TextField(
         "описание",
         blank=True,
-        max_length=256,
+        max_length=MAX_ABOUT_LENGTH,
     )
     email = models.EmailField(
         "email",

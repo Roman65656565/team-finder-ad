@@ -3,7 +3,6 @@ from http import HTTPStatus
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from .forms import ProjectForm
@@ -15,7 +14,19 @@ ERROR_STATUS = "error"
 OK_STATUS = "ok"
 METHOD_NOT_ALLOWED_MESSAGE = "Метод не поддерживается"
 ACCESS_DENIED_MESSAGE = "Нет доступа"
+PROJECT_NOT_FOUND_MESSAGE = "Проект не найден"
 PROJECT_ALREADY_CLOSED_MESSAGE = "Проект уже закрыт"
+CLOSED_PROJECT_JOIN_MESSAGE = "Нельзя присоединиться к закрытому проекту."
+
+
+def _get_project_or_404_json(pk):
+    project = Project.objects.filter(pk=pk).first()
+    if project is None:
+        return None, JsonResponse(
+            {"status": ERROR_STATUS, "message": PROJECT_NOT_FOUND_MESSAGE},
+            status=HTTPStatus.NOT_FOUND,
+        )
+    return project, None
 
 
 class ProjectListView(ListView):
@@ -92,7 +103,9 @@ def complete_project(request, pk):
             status=HTTPStatus.METHOD_NOT_ALLOWED,
         )
 
-    project = get_object_or_404(Project, pk=pk)
+    project, error_response = _get_project_or_404_json(pk)
+    if error_response is not None:
+        return error_response
 
     if project.owner != request.user:
         return JsonResponse(
@@ -123,15 +136,17 @@ def toggle_favorite(request, pk):
             status=HTTPStatus.METHOD_NOT_ALLOWED,
         )
 
-    project = get_object_or_404(Project, pk=pk)
+    project, error_response = _get_project_or_404_json(pk)
+    if error_response is not None:
+        return error_response
 
-    if request.user.favorites.filter(pk=project.pk).exists():
+    is_favorited = request.user.favorites.filter(pk=project.pk).exists()
+    if is_favorited:
         request.user.favorites.remove(project)
-        favorited = False
     else:
         request.user.favorites.add(project)
-        favorited = True
 
+    favorited = not is_favorited
     return JsonResponse(
         {"status": OK_STATUS, "favorited": favorited},
         status=HTTPStatus.OK,
@@ -146,23 +161,20 @@ def toggle_participate(request, pk):
             status=HTTPStatus.METHOD_NOT_ALLOWED,
         )
 
-    project = get_object_or_404(Project, pk=pk)
+    project, error_response = _get_project_or_404_json(pk)
+    if error_response is not None:
+        return error_response
 
     is_participant = project.participants.filter(pk=request.user.pk).exists()
-
     if is_participant:
         project.participants.remove(request.user)
         participant = False
+    elif project.status != ProjectStatus.OPEN:
+        return JsonResponse(
+            {"status": ERROR_STATUS, "message": CLOSED_PROJECT_JOIN_MESSAGE},
+            status=HTTPStatus.BAD_REQUEST,
+        )
     else:
-        if project.status != ProjectStatus.OPEN:
-            return JsonResponse(
-                {
-                    "status": ERROR_STATUS,
-                    "message": "Нельзя присоединиться к закрытому проекту.",
-                },
-                status=HTTPStatus.BAD_REQUEST,
-            )
-
         project.participants.add(request.user)
         participant = True
 
